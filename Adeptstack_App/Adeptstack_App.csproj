@@ -15,8 +15,8 @@
     <ApplicationId>com.adeptstack.adeptstack_app</ApplicationId>
     <ApplicationIdGuid>9d54e310-f8de-42c9-a1ec-53b67f096b5b</ApplicationIdGuid>
 
-    <ApplicationDisplayVersion>2.5.3</ApplicationDisplayVersion>
-    <ApplicationVersion>26</ApplicationVersion>
+    <ApplicationDisplayVersion>2.6.0</ApplicationDisplayVersion>
+    <ApplicationVersion>27</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion)</Version>
 
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">11.0</SupportedOSPlatformVersion>
@@ -56,6 +56,32 @@
       <_ProguardConfiguration Include="$(IntermediateOutputPath)aapt_rules.txt" Condition="Exists('$(IntermediateOutputPath)aapt_rules.txt')" />
     </ItemGroup>
     <Error Condition="!Exists('$(IntermediateOutputPath)lp')" Text="Keine Bibliotheks-Regeln für R8 gefunden ($(IntermediateOutputPath)lp fehlt)." />
+  </Target>
+
+  <!-- Mit R8 findet kotlinx-coroutines den Android-Dispatcher nur noch über META-INF/services im Paket.
+       Inkrementelle Builds verpacken diese Dateien aber nicht immer (z. B. Build 26 / 2.5.3). Dann wirft OneSignal beim
+       Wegwischen einer Benachrichtigung "Module with the Main dispatcher is missing", die App stürzt ab und die
+       Benachrichtigungen tauchen bei jedem Start wieder auf. So ein Paket darf nicht in den Store. -->
+  <Target Name="_PackageFromScratch" BeforeTargets="_BuildApkEmbed" Condition="'$(AndroidLinkTool)' == 'r8'">
+    <!-- Beim Aktualisieren des vorhandenen Pakets gehen die Jar-Ressourcen (base/root/META-INF) verloren, daher frisch verpacken -->
+    <Delete Files="$(_BaseZipIntermediate);$(ApkFileIntermediate);$(_AppBundleIntermediate)" />
+  </Target>
+
+  <Target Name="_CheckCoroutinesServicesPackaged" AfterTargets="_CopyPackage" Condition="'$(AndroidLinkTool)' == 'r8'">
+    <PropertyGroup>
+      <_PackageToCheck Condition="'$(AndroidPackageFormat)' == 'aab'">$(_AppBundleIntermediate)</_PackageToCheck>
+      <_PackageToCheck Condition="'$(AndroidPackageFormat)' != 'aab'">$(ApkFileIntermediate)</_PackageToCheck>
+      <_PackageCheckDir>$(IntermediateOutputPath)package-check\</_PackageCheckDir>
+      <_ServicesFileToCheck Condition="'$(_ServicesFileToCheck)' == ''">kotlinx.coroutines.internal.MainDispatcherFactory</_ServicesFileToCheck>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_PackageCheckDir)" />
+    <!-- Backslashes: unter Windows trifft "**/" im Unzip-Muster nichts -->
+    <Unzip SourceFiles="$(_PackageToCheck)" DestinationFolder="$(_PackageCheckDir)" Include="**\META-INF\services\$(_ServicesFileToCheck)" Condition="Exists('$(_PackageToCheck)')" />
+    <ItemGroup>
+      <_PackagedServicesFile Include="$(_PackageCheckDir)**\$(_ServicesFileToCheck)" />
+    </ItemGroup>
+    <Error Condition="Exists('$(_PackageToCheck)') And '@(_PackagedServicesFile)' == ''"
+           Text="META-INF/services/$(_ServicesFileToCheck) fehlt im Paket, die App würde beim Wegwischen von Benachrichtigungen abstürzen. obj\Release und bin\Release löschen und neu bauen." />
   </Target>
 
   <!-- Sicherheitsnetz: so ein Build darf nie wieder in den Store -->

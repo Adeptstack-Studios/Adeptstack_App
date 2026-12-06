@@ -5,6 +5,7 @@ namespace Adeptstack_App.Utils
     /// anderen Plattformen zieht NuGet den netstandard2.0-Stub, dessen statischer
     /// Konstruktor eine NotImplementedException wirft - schon das Berühren des
     /// OneSignal-Typs killt dort die App. Deshalb läuft alles über diesen Wrapper.
+    /// Windows fragt neue Changelogs selbst ab (ChangelogWatcher), ohne OneSignal.
     /// </summary>
     static class PushNotifications
     {
@@ -14,6 +15,8 @@ namespace Adeptstack_App.Utils
         {
 #if ANDROID || IOS
             get => true;
+#elif WINDOWS
+            get => Adeptstack_App.WinUI.ChangelogWatcher.IsSupported;
 #else
             get => false;
 #endif
@@ -25,6 +28,8 @@ namespace Adeptstack_App.Utils
             OneSignalSDK.DotNet.OneSignal.Initialize(appId);
             _ = OneSignalSDK.DotNet.OneSignal.Notifications.RequestPermissionAsync(true);
             EnsureChangelogTag();
+#elif WINDOWS
+            Adeptstack_App.WinUI.ChangelogWatcher.Apply();
 #endif
         }
 
@@ -35,6 +40,8 @@ namespace Adeptstack_App.Utils
         {
 #if ANDROID || IOS
             get => OneSignalSDK.DotNet.OneSignal.Notifications.Permission;
+#elif WINDOWS
+            get => Adeptstack_App.WinUI.ChangelogWatcher.HasPermission;
 #else
             get => false;
 #endif
@@ -72,6 +79,8 @@ namespace Adeptstack_App.Utils
             LocalWantsChangelogs = wanted;
 #if ANDROID || IOS
             OneSignalSDK.DotNet.OneSignal.User.AddTag(ChangelogTag, wanted ? "true" : "false");
+#elif WINDOWS
+            Adeptstack_App.WinUI.ChangelogWatcher.Apply();
 #endif
         }
 
