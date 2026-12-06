@@ -4,7 +4,8 @@
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap rescap">
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  IgnorableNamespaces="uap rescap uap5">
 
   <Identity Name="24417ProgrammerLP.1986137F7399" Publisher="CN=3945073A-5640-484C-ABB2-A1D446CEC1B9" Version="2.5.3.0" />
 
@@ -36,6 +37,14 @@
         <uap:DefaultTile Square71x71Logo="$placeholder$.png" Wide310x150Logo="$placeholder$.png" Square310x310Logo="$placeholder$.png" />
         <uap:SplashScreen Image="$placeholder$.png" />
       </uap:VisualElements>
+
+      <Extensions>
+        <!-- Startet bei der Anmeldung den unsichtbaren Hintergrundprozess, der neue Changelogs meldet.
+             Aus, bis ChangelogWatcher ihn passend zur Einstellung einschaltet. Die TaskId steht auch dort. -->
+        <uap5:Extension Category="windows.startupTask">
+          <uap5:StartupTask TaskId="ChangelogWatcher" Enabled="false" DisplayName="Adeptstack Notifications" />
+        </uap5:Extension>
+      </Extensions>
     </Application>
   </Applications>
 

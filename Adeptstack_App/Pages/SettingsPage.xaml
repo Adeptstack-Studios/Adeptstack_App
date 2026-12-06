@@ -79,7 +79,7 @@
                 </Border>
             </VerticalStackLayout>
 
-            <!-- Benachrichtigungen (nur Android/iOS) -->
+            <!-- Benachrichtigungen (Android/iOS über OneSignal, Windows über ChangelogWatcher) -->
             <VerticalStackLayout x:Name="notificationsSection" Spacing="5">
                 <Label Text="NOTIFICATIONS" Style="{StaticResource SectionHeader}" />
 

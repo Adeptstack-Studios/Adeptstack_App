@@ -28,7 +28,7 @@ public partial class SettingsPage : ContentPage
     {
         InitializeComponent();
 
-        // Ohne OneSignal (Windows, Mac) gibt es nichts zu schalten.
+        // Android/iOS über OneSignal, Windows über den eigenen Hintergrundprozess, auf dem Mac gibt es nichts zu schalten.
         notificationsSection.IsVisible = PushNotifications.IsSupported;
 
         // Auf dem Desktop gibt es keinen In-App-Browser, dort öffnet sich immer der Standardbrowser.
@@ -118,7 +118,8 @@ public partial class SettingsPage : ContentPage
             return;
         }
 
-        if (await Web.IsConnectedToInternetAsync())
+        // Auf Windows bleibt die Wahl lokal, dort braucht es dafür kein Internet
+        if (DeviceInfo.Platform == DevicePlatform.WinUI || await Web.IsConnectedToInternetAsync())
         {
             PushNotifications.SetWantsChangelogs(e.Value);
         }
@@ -133,8 +134,15 @@ public partial class SettingsPage : ContentPage
         }
     }
 
-    private void OpenSystemSettings_Clicked(object sender, EventArgs e)
+    private async void OpenSystemSettings_Clicked(object sender, EventArgs e)
     {
+        if (DeviceInfo.Platform == DevicePlatform.WinUI)
+        {
+            // Die App-Einstellungsseite von Windows hat keinen Schalter für Benachrichtigungen
+            await Launcher.OpenAsync("ms-settings:notifications");
+            return;
+        }
+
         AppInfo.Current.ShowSettingsUI();
     }
 
